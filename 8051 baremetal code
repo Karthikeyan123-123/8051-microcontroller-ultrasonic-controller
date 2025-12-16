@@ -1,0 +1,46 @@
+#include <reg51.h>
+#include "lcd.h"   // assume lcd_init, lcd_cmd, lcd_data, lcd_string, lcd_num available
+
+sbit TRIG = P2^0;
+sbit ECHO = P2^1;
+
+void delay_us(unsigned int us) {
+    while(us--);
+}
+
+unsigned int get_distance() {
+    unsigned int time = 0;
+    unsigned int distance;
+
+    // Trigger pulse
+    TRIG = 1;
+    delay_us(10);
+    TRIG = 0;
+
+    // Wait for echo HIGH
+    while(!ECHO);
+
+    // Measure echo HIGH duration
+    while(ECHO) {
+        time++;
+        delay_us(1);   // 1µs approx
+    }
+
+    // Convert to distance in cm
+    distance = time / 58;
+    return distance;
+}
+
+void main() {
+    unsigned int dist;
+    lcd_init();
+    lcd_string("Ultrasonic");
+
+    while(1) {
+        dist = get_distance();
+        lcd_cmd(0xC0);  // second line
+        lcd_string("Dist=");
+        lcd_num(dist);
+        lcd_string(" cm   ");
+    }
+}
